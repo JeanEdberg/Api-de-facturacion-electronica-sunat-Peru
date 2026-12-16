@@ -57,4 +57,28 @@ trait ScopesByCompany
             'message' => 'No tienes acceso a esta empresa.',
         ], 403);
     }
+
+    /**
+     * Texto legible del error devuelto por los servicios de SUNAT.
+     *
+     * Greenter devuelve objetos (o listas de objetos) en `error`, así que
+     * concatenarlos directamente revienta con "Object of class stdClass
+     * could not be converted to string".
+     */
+    protected function errorMessage(mixed $error): string
+    {
+        if (is_string($error)) {
+            return $error;
+        }
+
+        if (is_object($error)) {
+            return (string) ($error->message ?? $error->code ?? 'desconocido');
+        }
+
+        if (is_array($error)) {
+            return implode('; ', array_map(fn ($e) => $this->errorMessage($e), $error));
+        }
+
+        return 'desconocido';
+    }
 }

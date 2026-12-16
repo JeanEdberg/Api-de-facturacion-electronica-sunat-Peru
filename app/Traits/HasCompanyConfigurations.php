@@ -375,11 +375,44 @@ trait HasCompanyConfigurations
     {
         $environment = $this->modo_produccion ? 'produccion' : 'beta';
         
-        return $this->getConfig('service_endpoints', $environment, $serviceType, [
-            'endpoint' => '',
-            'wsdl' => '',
-            'timeout' => 30
-        ]);
+        $default = [
+            'endpoint' => $this->endpointParaAmbiente($environment),
+            'api_endpoint' => $this->apiEndpointParaAmbiente($environment),
+            'wsdl' => $this->wsdlParaAmbiente($environment),
+            'timeout' => $environment === 'produccion' ? 45 : 30,
+        ];
+
+        return $this->getConfig('service_endpoints', $environment, $serviceType, $default);
+    }
+
+    /**
+     * Endpoint del ambiente configurado en la empresa.
+     *
+     * La tabla company_configurations ya no admite el tipo `service_endpoints`,
+     * así que el respaldo son las columnas de la propia empresa.
+     */
+    private function endpointParaAmbiente(string $environment): string
+    {
+        return (string) ($environment === 'produccion'
+            ? $this->endpoint_produccion
+            : $this->endpoint_beta);
+    }
+
+    /**
+     * Endpoint de la API REST (GRE) del ambiente configurado.
+     */
+    private function apiEndpointParaAmbiente(string $environment): string
+    {
+        return (string) ($environment === 'produccion'
+            ? $this->api_sunat_endpoint_produccion
+            : $this->api_sunat_endpoint_beta);
+    }
+
+    private function wsdlParaAmbiente(string $environment): string
+    {
+        $endpoint = $this->endpointParaAmbiente($environment);
+
+        return $endpoint === '' ? '' : $endpoint . '?wsdl';
     }
 
     /**
@@ -605,6 +638,23 @@ trait HasCompanyConfigurations
         }
         
         return $legacy;
+    }
+
+    /**
+     * Configuraciones por defecto agrupadas por tipo y ambiente.
+     *
+     * Un mismo tipo tiene una entrada por ambiente y servicio, así que se anidan
+     * para no perder beta/producción al agrupar.
+     */
+    public function getDefaultConfigurations(): array
+    {
+        $defaults = [];
+
+        foreach ($this->getDefaultConfigurationData() as $item) {
+            $defaults[$item['config_type']][$item['environment']][$item['service_type']] = $item['config_data'];
+        }
+
+        return $defaults;
     }
 
     /**

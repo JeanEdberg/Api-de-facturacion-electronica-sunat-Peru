@@ -96,13 +96,41 @@ class Branch extends Model
             $correlative = $this->correlatives()->create([
                 'tipo_documento' => $tipoDocumento,
                 'serie' => $serie,
-                'correlativo_actual' => 0,
+                'correlativo_actual' => $this->lastUsedCorrelative($tipoDocumento, $serie),
             ]);
         }
 
         $correlative->increment('correlativo_actual');
         
         return str_pad((string)$correlative->correlativo_actual, 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Ultimo correlativo ya emitido para una serie.
+     *
+     * Un contador recien creado debe arrancar despues de los documentos que ya
+     * existen (importaciones historicas, datos migrados); si arranca en cero la
+     * insercion choca con la restriccion unica de (company_id, serie, correlativo).
+     */
+    private function lastUsedCorrelative(string $tipoDocumento, string $serie): int
+    {
+        $modelo = match ($tipoDocumento) {
+            '01' => Invoice::class,
+            '03' => Boleta::class,
+            '07' => CreditNote::class,
+            '08' => DebitNote::class,
+            '09' => DispatchGuide::class,
+            '20' => Retention::class,
+            default => null,
+        };
+
+        if (! $modelo) {
+            return 0;
+        }
+
+        return (int) $modelo::where('company_id', $this->company_id)
+            ->where('serie', $serie)
+            ->max('correlativo');
     }
 
     public function scopeActive($query)

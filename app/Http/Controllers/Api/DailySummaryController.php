@@ -147,7 +147,7 @@ class DailySummaryController extends Controller
             'data' => $result['document'] ?? $resumen->fresh(),
             'message' => $result['success']
                 ? 'Resumen enviado correctamente a SUNAT'
-                : 'Error al enviar a SUNAT: ' . ($result['error'] ?? 'desconocido'),
+                : 'Error al enviar a SUNAT: ' . $this->errorMessage($result['error'] ?? null),
         ], $result['success'] ? 200 : 400);
     }
 

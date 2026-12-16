@@ -107,7 +107,7 @@ class RetentionController extends Controller
             'data' => $result['document'] ?? $retencion->fresh(),
             'message' => $result['success']
                 ? 'Retención enviada correctamente a SUNAT'
-                : 'Error al enviar a SUNAT: ' . ($result['error'] ?? 'desconocido'),
+                : 'Error al enviar a SUNAT: ' . $this->errorMessage($result['error'] ?? null),
         ], $result['success'] ? 200 : 400);
     }
 

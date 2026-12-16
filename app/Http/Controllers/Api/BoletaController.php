@@ -286,7 +286,7 @@ class BoletaController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error al consultar estado: ' . ($result['error'] ?? 'Error desconocido')
+                'message' => 'Error al consultar estado: ' . $this->errorMessage($result['error'] ?? null)
             ], 400);
 
         } catch (Exception $e) {

@@ -181,9 +181,7 @@ class VoidedDocumentController extends Controller
             'data' => $result['document'] ?? $baja->fresh(),
             'message' => $result['success']
                 ? 'Comunicación de baja enviada correctamente a SUNAT'
-                : 'Error al enviar a SUNAT: ' . (is_object($result['error'] ?? null)
-                    ? ($result['error']->message ?? 'desconocido')
-                    : ($result['error'] ?? 'desconocido')),
+                : 'Error al enviar a SUNAT: ' . $this->errorMessage($result['error'] ?? null),
         ], $result['success'] ? 200 : 400);
     }
 
