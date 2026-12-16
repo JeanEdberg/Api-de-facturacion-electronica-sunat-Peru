@@ -25,6 +25,9 @@ class Company extends Model
         'web',
         'usuario_sol',
         'clave_sol',
+        'buzon_sunat_endpoint',
+        'buzon_sunafil_endpoint',
+        'buzon_token',
         'certificado_pem',
         'certificado_password',
         'gre_client_id_beta',
@@ -37,17 +40,23 @@ class Company extends Model
         'endpoint_beta',
         'endpoint_produccion',
         'modo_produccion',
+        'contribuyente_amazonia',
+        'tipo_amazonia',
         'logo_path',
         'activo',
     ];
 
     protected $casts = [
+        'clave_sol' => 'encrypted',
+        'buzon_token' => 'encrypted',
         'modo_produccion' => 'boolean',
+        'contribuyente_amazonia' => 'boolean',
         'activo' => 'boolean',
     ];
 
     protected $hidden = [
         'clave_sol',
+        'buzon_token',
         'certificado_pem',
         'certificado_password',
         'gre_client_secret_beta',
@@ -110,9 +119,50 @@ class Company extends Model
         return $this->hasMany(VoidedDocument::class);
     }
 
+    public function compras(): HasMany
+    {
+        return $this->hasMany(Compra::class);
+    }
+
+    public function notificaciones(): HasMany
+    {
+        return $this->hasMany(Notificacion::class);
+    }
+
     public function getEndpointAttribute(): string
     {
         return $this->modo_produccion ? $this->endpoint_produccion : $this->endpoint_beta;
+    }
+
+    /**
+     * Contenido PEM del certificado digital de esta empresa.
+     *
+     * Cada RUC firma con su propio certificado, por eso se resuelve desde la
+     * empresa (columna `certificado_pem`) y no desde una ruta fija compartida.
+     * Acepta tanto el contenido PEM como, por compatibilidad, una ruta relativa
+     * al disco `public` guardada por versiones anteriores.
+     */
+    public function certificadoContenido(): ?string
+    {
+        $valor = $this->certificado_pem;
+
+        if (empty($valor)) {
+            return null;
+        }
+
+        if (str_contains($valor, 'BEGIN CERTIFICATE')) {
+            return $valor;
+        }
+
+        $path = storage_path('app/public/' . ltrim($valor, '/'));
+        $contenido = is_file($path) ? file_get_contents($path) : false;
+
+        return $contenido === false ? null : $contenido;
+    }
+
+    public function hasCertificado(): bool
+    {
+        return ! empty($this->certificadoContenido());
     }
 
     public function scopeActive($query)

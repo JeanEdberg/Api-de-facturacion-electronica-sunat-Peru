@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Models\CompanyConfiguration;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Exception;
@@ -116,7 +117,21 @@ class CompanyConfigService
                 $company->setConfig($section, $defaults[$section], null, 'general', "Sección {$section} reseteada a valores por defecto");
                 Log::info("Sección {$section} reseteada a valores por defecto para empresa {$company->ruc}");
             } else {
-                $company->update(['configuraciones' => $defaults]);
+                // No existe una columna `configuraciones`: cada combinación de
+                // tipo, ambiente y servicio es una fila de company_configurations.
+                // Se omiten los tipos que la tabla ya no admite.
+                foreach ($defaults as $tipo => $ambientes) {
+                    if (! in_array($tipo, CompanyConfiguration::PERSISTED_CONFIG_TYPES, true)) {
+                        continue;
+                    }
+
+                    foreach ($ambientes as $ambiente => $servicios) {
+                        foreach ($servicios as $servicio => $configData) {
+                            $company->setConfig($tipo, $configData, $ambiente, $servicio, "Configuración {$tipo} reseteada a valores por defecto");
+                        }
+                    }
+                }
+
                 Log::info("Todas las configuraciones reseteadas a valores por defecto para empresa {$company->ruc}");
             }
             
