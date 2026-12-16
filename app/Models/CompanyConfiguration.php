@@ -87,6 +87,18 @@ class CompanyConfiguration extends Model
         'security_settings' => 'Configuraciones de Seguridad',
     ];
 
+    /**
+     * Tipos que la tabla company_configurations admite hoy (ver migración
+     * 2025_09_13_140000_clean_company_configurations). El resto de CONFIG_TYPES
+     * son históricos: escribir uno provoca un fallo del CHECK constraint.
+     */
+    const PERSISTED_CONFIG_TYPES = [
+        'tax_settings',
+        'invoice_settings',
+        'gre_settings',
+        'document_settings',
+    ];
+
     const ENVIRONMENTS = [
         'general' => 'General',
         'beta' => 'Beta/Pruebas',
